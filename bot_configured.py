@@ -60,7 +60,7 @@ class MyBot(commands.Bot):
 bot = MyBot(command_prefix='!', intents=intents)
 
 # Configuration
-UPDATE_INTERVAL_HOURS = 12
+UPDATE_INTERVAL_HOURS = 1
 BOT_TOKEN = os.getenv("DISCORD_TOKEN")
 
 # Channel configuration file
@@ -643,161 +643,56 @@ class TimerBot(commands.Cog):
                             else:
                                 current_active.append(timer)
             
-            # Add UPCOMING section
-            if upcoming_active or upcoming_expired:
-                upcoming_text = ""
-                
-                # Active upcoming timers
-                if upcoming_active:
-                    upcoming_text += "**🟢 Active:**\n"
-                    for timer in upcoming_active:
-                        event_name = timer['event_name']
-                        timestamp = timer['timestamp_data']['timestamp']
-                        relative_time = f"<t:{timestamp}:R>"
-                        full_time = f"<t:{timestamp}:F>"
-                        upcoming_text += f"• **{event_name}**\n"
-                        upcoming_text += f"  Ends: {relative_time}\n"
-                        upcoming_text += f"  Full: {full_time}\n\n"
-                
-                # Expired upcoming timers
-                if upcoming_expired:
-                    upcoming_text += "**✅ Completed:**\n"
-                    for timer in upcoming_expired:
-                        event_name = timer['event_name']
-                        timestamp = timer['timestamp_data']['timestamp']
-                        relative_time = f"<t:{timestamp}:R>"
-                        upcoming_text += f"• **{event_name}** - {relative_time}\n"
-                
-                embed.add_field(
-                    name=f"📅 UPCOMING ({len(upcoming_active) + len(upcoming_expired)})",
-                    value=upcoming_text[:1024] if len(upcoming_text) <= 1024 else upcoming_text[:1021] + "...",
-                    inline=False
+            # Flatten all timer buckets into one list
+            buckets = [
+                upcoming_active, upcoming_expired,
+                events_active, events_expired,
+                extractions_active, extractions_expired,
+                current_active, current_expired
+            ]
+
+            timers = [t for b in buckets if b for t in b]
+
+            # If nothing to show
+            if not timers:
+                embed = discord.Embed(
+                    title="⏱ Timers",
+                    description="*No timers right now*"
                 )
             else:
-                embed.add_field(
-                    name="📅 UPCOMING (0)",
-                    value="*No upcoming events at the moment*",
-                    inline=False
-                )
-            
-            # Add EVENTS section
-            if events_active or events_expired:
-                events_text = ""
-                
-                # Active event timers
-                if events_active:
-                    events_text += "**🟢 Active:**\n"
-                    for timer in events_active:
-                        event_name = timer['event_name']
-                        timestamp = timer['timestamp_data']['timestamp']
-                        relative_time = f"<t:{timestamp}:R>"
-                        full_time = f"<t:{timestamp}:F>"
-                        events_text += f"• **{event_name}**\n"
-                        events_text += f"  Ends: {relative_time}\n"
-                        events_text += f"  Full: {full_time}\n\n"
-                
-                # Expired event timers
-                if events_expired:
-                    events_text += "**🔴 Expired:**\n"
-                    for timer in events_expired:
-                        event_name = timer['event_name']
-                        timestamp = timer['timestamp_data']['timestamp']
-                        relative_time = f"<t:{timestamp}:R>"
-                        events_text += f"• **{event_name}** - {relative_time}\n"
-                
-                embed.add_field(
-                    name=f"🎮 EVENTS ({len(events_active) + len(events_expired)})",
-                    value=events_text[:1024] if len(events_text) <= 1024 else events_text[:1021] + "...",
-                    inline=False
-                )
-            else:
-                embed.add_field(
-                    name="🎮 EVENTS (0)",
-                    value="*No events at the moment*",
-                    inline=False
-                )
-            
-            # Add EXTRACTIONS section
-            if extractions_active or extractions_expired:
-                extractions_text = ""
-                
-                # Active extraction timers
-                if extractions_active:
-                    extractions_text += "**🟢 Active:**\n"
-                    for timer in extractions_active:
-                        event_name = timer['event_name']
-                        timestamp = timer['timestamp_data']['timestamp']
-                        relative_time = f"<t:{timestamp}:R>"
-                        full_time = f"<t:{timestamp}:F>"
-                        extractions_text += f"• **{event_name}**\n"
-                        extractions_text += f"  Ends: {relative_time}\n"
-                        extractions_text += f"  Full: {full_time}\n\n"
-                
-                # Expired extraction timers
-                if extractions_expired:
-                    extractions_text += "**� Active:**\n"
-                    for timer in extractions_expired:
-                        event_name = timer['event_name']
-                        timestamp = timer['timestamp_data']['timestamp']
-                        relative_time = f"<t:{timestamp}:R>"
-                        extractions_text += f"• **{event_name}** - Active since {relative_time}\n"
-                
-                embed.add_field(
-                    name=f"🎰 EXTRACTIONS ({len(extractions_active) + len(extractions_expired)})",
-                    value=extractions_text[:1024] if len(extractions_text) <= 1024 else extractions_text[:1021] + "...",
-                    inline=False
-                )
-            else:
-                embed.add_field(
-                    name="🎰 EXTRACTIONS (0)",
-                    value="*No extractions at the moment*",
-                    inline=False
-                )
-            
-            # Add CURRENT section
-            if current_active or current_expired:
-                current_text = ""
-                
-                # Active current timers
-                if current_active:
-                    current_text += "**🟢 Active:**\n"
-                    for timer in current_active:
-                        event_name = timer['event_name']
-                        timestamp = timer['timestamp_data']['timestamp']
-                        relative_time = f"<t:{timestamp}:R>"
-                        full_time = f"<t:{timestamp}:F>"
-                        current_text += f"• **{event_name}**\n"
-                        current_text += f"  Ends: {relative_time}\n"
-                        current_text += f"  Full: {full_time}\n\n"
-                
-                # Expired current timers
-                if current_expired:
-                    current_text += "**🔴 Expired:**\n"
-                    for timer in current_expired:
-                        event_name = timer['event_name']
-                        timestamp = timer['timestamp_data']['timestamp']
-                        relative_time = f"<t:{timestamp}:R>"
-                        current_text += f"• **{event_name}** - {relative_time}\n"
-                
-                embed.add_field(
-                    name=f"⚡ CURRENT ({len(current_active) + len(current_expired)})",
-                    value=current_text[:1024] if len(current_text) <= 1024 else current_text[:1021] + "...",
-                    inline=False
-                )
-            else:
-                embed.add_field(
-                    name="⚡ CURRENT (0)",
-                    value="*No current events at the moment*",
-                    inline=False
-                )
-            
-            # Add footer
-            embed.set_footer(text=f"Next update in {UPDATE_INTERVAL_HOURS} hours | Expired timers older than 24h are hidden")
-            
-            # Send the new message and save its ID
-            message = await channel.send(embed=embed)
-            set_last_message_id(guild_id, message.id)
-            print(f"Sent timer update to guild {guild_id}, message ID: {message.id}")
+                # Filter to only un-expired timers
+                current_time = datetime.now().timestamp()
+                unexpired_timers = [t for t in timers if t["timestamp_data"].get("timestamp", 0) > current_time]
+
+                # Sort by soonest timestamp
+                unexpired_timers.sort(key=lambda t: t["timestamp_data"]["timestamp"])
+
+                def fmt_line(t):
+                    name = t.get("event_name", "Unnamed")
+                    ts = t["timestamp_data"]["timestamp"]
+                    return (
+                        f"**{name}**\n"
+                        f"Time - Relative: <t:{ts}:R>\n"
+                        f"Time - Full: <t:{ts}:F>\n"
+                    )
+
+                lines = [fmt_line(t) for t in unexpired_timers]
+
+                # Build a single embed with all timer lines (within Discord limits)
+                max_desc_length = 4000
+                desc = ""
+                for block in lines:
+                    if len(desc) + len(block) > max_desc_length:
+                        break  # Stop adding more if we reach the limit
+                    desc += block + "\n"
+
+                embed.description = desc if desc else "*No timers right now*"
+
+
+                # Send the new message and save its ID
+                message = await channel.send(embed=embed)
+                set_last_message_id(guild_id, message.id)
+                print(f"Sent timer update to guild {guild_id}, message ID: {message.id}")
             
         except Exception as e:
             print(f"Error sending timer update to guild {guild_id}: {e}")
